@@ -77,6 +77,10 @@ function WritePageContent() {
     day: "numeric",
   });
 
+  // Date constraints: starts from Jan 1, 2026, no future dates
+  const minDate = "2026-01-01";
+  const maxDate = getTodayDate();
+
   if (isLoading) {
     return (
       <main className="min-h-screen flex items-center justify-center">
@@ -102,6 +106,8 @@ function WritePageContent() {
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
+              min={minDate}
+              max={maxDate}
               className="bg-transparent text-diary-text-dim text-sm border-none outline-none cursor-pointer hover:text-diary-text transition-colors"
             />
             <h1 className="text-2xl font-light text-diary-text-dim">

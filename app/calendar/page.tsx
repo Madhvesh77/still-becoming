@@ -14,6 +14,11 @@ import {
 export default function CalendarPage() {
   const router = useRouter();
   const today = new Date();
+  const todayStr = formatDateToISO(today);
+
+  // Diary starts from January 1, 2026
+  const DIARY_START_YEAR = 2026;
+  const DIARY_START_MONTH = 0; // January
 
   const [currentYear, setCurrentYear] = useState(today.getFullYear());
   const [currentMonth, setCurrentMonth] = useState(today.getMonth());
@@ -39,6 +44,14 @@ export default function CalendarPage() {
 
   // Navigation functions
   const goToPreviousMonth = () => {
+    // Don't allow going before January 2026
+    if (
+      currentYear === DIARY_START_YEAR &&
+      currentMonth === DIARY_START_MONTH
+    ) {
+      return;
+    }
+
     if (currentMonth === 0) {
       setCurrentMonth(11);
       setCurrentYear(currentYear - 1);
@@ -47,7 +60,19 @@ export default function CalendarPage() {
     }
   };
 
+  const canGoPrevious = !(
+    currentYear === DIARY_START_YEAR && currentMonth === DIARY_START_MONTH
+  );
+
   const goToNextMonth = () => {
+    // Don't allow going beyond current month
+    if (
+      currentYear === today.getFullYear() &&
+      currentMonth === today.getMonth()
+    ) {
+      return;
+    }
+
     if (currentMonth === 11) {
       setCurrentMonth(0);
       setCurrentYear(currentYear + 1);
@@ -55,6 +80,10 @@ export default function CalendarPage() {
       setCurrentMonth(currentMonth + 1);
     }
   };
+
+  const canGoNext = !(
+    currentYear === today.getFullYear() && currentMonth === today.getMonth()
+  );
 
   const goToCurrentMonth = () => {
     setCurrentYear(today.getFullYear());
@@ -72,18 +101,21 @@ export default function CalendarPage() {
     date: string;
     hasEntry: boolean;
     isToday: boolean;
+    isFuture: boolean;
   }> = [];
 
   for (let day = 1; day <= daysInMonth; day++) {
     const dateObj = new Date(currentYear, currentMonth, day);
     const dateStr = formatDateToISO(dateObj);
-    const isToday = dateStr === formatDateToISO(today);
+    const isToday = dateStr === todayStr;
+    const isFuture = dateStr > todayStr;
 
     dates.push({
       day,
       date: dateStr,
       hasEntry: entryDates.has(dateStr),
       isToday,
+      isFuture,
     });
   }
 
@@ -114,7 +146,8 @@ export default function CalendarPage() {
         <div className="flex items-center justify-between">
           <button
             onClick={goToPreviousMonth}
-            className="text-diary-text-dim hover:text-diary-text transition-colors text-2xl px-4"
+            disabled={!canGoPrevious}
+            className="text-diary-text-dim hover:text-diary-text transition-colors text-2xl px-4 disabled:opacity-20 disabled:cursor-not-allowed"
           >
             ←
           </button>
@@ -125,7 +158,8 @@ export default function CalendarPage() {
 
           <button
             onClick={goToNextMonth}
-            className="text-diary-text-dim hover:text-diary-text transition-colors text-2xl px-4"
+            disabled={!canGoNext}
+            className="text-diary-text-dim hover:text-diary-text transition-colors text-2xl px-4 disabled:opacity-20 disabled:cursor-not-allowed"
           >
             →
           </button>
@@ -158,30 +192,45 @@ export default function CalendarPage() {
               ))}
 
               {/* Actual dates */}
-              {dates.map(({ day, date, hasEntry, isToday }) => (
-                <Link
-                  key={date}
-                  href={`/write?date=${date}`}
-                  className={`
-                    aspect-square flex items-center justify-center
-                    border transition-all duration-300
-                    ${isToday ? "border-diary-text" : "border-diary-accent"}
-                    ${
-                      hasEntry
-                        ? "bg-diary-surface text-diary-text hover:bg-diary-accent"
-                        : "bg-transparent text-diary-text-dim hover:bg-diary-surface"
-                    }
-                    relative group
-                  `}
-                >
-                  <span className="text-sm font-light">{day}</span>
+              {dates.map(({ day, date, hasEntry, isToday, isFuture }) => {
+                const baseClassName = `
+                  aspect-square flex items-center justify-center
+                  border transition-all duration-300
+                  ${isToday ? "border-diary-text" : "border-diary-accent"}
+                  ${
+                    isFuture
+                      ? "bg-transparent text-diary-text-dim/30 cursor-not-allowed"
+                      : hasEntry
+                      ? "bg-diary-surface text-diary-text hover:bg-diary-accent"
+                      : "bg-transparent text-diary-text-dim hover:bg-diary-surface"
+                  }
+                  relative group
+                `;
 
-                  {/* Dot indicator for entries */}
-                  {hasEntry && (
-                    <div className="absolute bottom-1 w-1 h-1 bg-diary-text rounded-full" />
-                  )}
-                </Link>
-              ))}
+                if (isFuture) {
+                  return (
+                    <div key={date} className={baseClassName}>
+                      <span className="text-sm font-light">{day}</span>
+                      {hasEntry && (
+                        <div className="absolute bottom-1 w-1 h-1 bg-diary-text rounded-full" />
+                      )}
+                    </div>
+                  );
+                }
+
+                return (
+                  <Link
+                    key={date}
+                    href={`/write?date=${date}`}
+                    className={baseClassName}
+                  >
+                    <span className="text-sm font-light">{day}</span>
+                    {hasEntry && (
+                      <div className="absolute bottom-1 w-1 h-1 bg-diary-text rounded-full" />
+                    )}
+                  </Link>
+                );
+              })}
             </div>
           </div>
         )}
