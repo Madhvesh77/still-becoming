@@ -77,3 +77,32 @@ export async function saveEntry(
     return data;
   }
 }
+
+/**
+ * Fetch all dates that have entries for a given year and month
+ * @param year - Year (e.g., 2026)
+ * @param month - Month (0-11, JavaScript month format)
+ * @returns Array of date strings (YYYY-MM-DD) that have entries
+ */
+export async function getEntryDatesForMonth(
+  year: number,
+  month: number
+): Promise<string[]> {
+  // Calculate start and end dates for the month
+  const startDate = new Date(year, month, 1).toISOString().split("T")[0];
+  const endDate = new Date(year, month + 1, 0).toISOString().split("T")[0];
+
+  const { data, error } = await supabase
+    .from("entries")
+    .select("date")
+    .gte("date", startDate)
+    .lte("date", endDate)
+    .order("date", { ascending: true });
+
+  if (error) {
+    console.error("Error fetching entry dates:", error);
+    throw new Error("Failed to fetch entry dates");
+  }
+
+  return data.map((entry) => entry.date);
+}

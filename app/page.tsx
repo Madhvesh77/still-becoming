@@ -24,12 +24,19 @@ export default function Home() {
         </div>
 
         {/* CTA */}
-        <div>
+        <div className="flex flex-col items-center gap-4">
           <Link
             href={`/write?date=${today}`}
             className="inline-block px-12 py-4 bg-diary-surface hover:bg-diary-accent transition-colors duration-300 text-diary-text font-light text-lg tracking-wide"
           >
             Write
+          </Link>
+
+          <Link
+            href="/calendar"
+            className="text-diary-text-dim hover:text-diary-text transition-colors text-sm tracking-wide"
+          >
+            View Calendar
           </Link>
         </div>
       </div>
